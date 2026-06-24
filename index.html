@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KPI Бухгалтеры</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; color: #333; }
+
+  /* LOGIN */
+  #login-screen {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+  }
+  .login-box {
+    background: #fff; border-radius: 16px; padding: 40px 48px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.18); width: 360px;
+  }
+  .login-box h1 { font-size: 22px; color: #1a73e8; margin-bottom: 4px; }
+  .login-box p { font-size: 13px; color: #888; margin-bottom: 28px; }
+  .login-box label { display: block; font-size: 13px; color: #555; margin-bottom: 6px; }
+  .login-box select, .login-box input {
+    width: 100%; padding: 10px 14px; border: 1px solid #ddd;
+    border-radius: 8px; font-size: 14px; margin-bottom: 16px;
+    outline: none; transition: border 0.2s;
+  }
+  .login-box select:focus, .login-box input:focus { border-color: #1a73e8; }
+  .btn-primary {
+    width: 100%; padding: 12px; background: #1a73e8; color: #fff;
+    border: none; border-radius: 8px; font-size: 15px; cursor: pointer;
+    font-weight: 600; transition: background 0.2s;
+  }
+  .btn-primary:hover { background: #1558c0; }
+
+  /* APP */
+  #app { display: none; min-height: 100vh; }
+  .topbar {
+    background: #fff; padding: 0 28px; height: 60px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08); position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .topbar h1 { font-size: 18px; color: #1a73e8; font-weight: 700; }
+  .badge-role {
+    background: #e8f0fe; color: #1a73e8; border-radius: 20px;
+    padding: 3px 12px; font-size: 12px; font-weight: 600;
+  }
+  .topbar-right { display: flex; align-items: center; gap: 16px; font-size: 14px; color: #555; }
+  .btn-logout {
+    padding: 6px 16px; border: 1px solid #ddd; background: #fff;
+    border-radius: 8px; cursor: pointer; font-size: 13px; transition: background 0.2s;
+  }
+  .btn-logout:hover { background: #f5f5f5; }
+
+  .nav-tabs {
+    background: #fff; border-bottom: 1px solid #e0e0e0;
+    display: flex; padding: 0 28px; gap: 4px;
+  }
+  .nav-tab {
+    padding: 14px 20px; font-size: 14px; cursor: pointer; border: none;
+    background: none; color: #666; border-bottom: 3px solid transparent;
+    font-weight: 500; transition: all 0.15s;
+  }
+  .nav-tab:hover { color: #1a73e8; }
+  .nav-tab.active { color: #1a73e8; border-bottom-color: #1a73e8; }
+
+  .page { display: none; padding: 28px; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: #fff; border-radius: 12px; padding: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 20px;
+  }
+  .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #222; }
+
+  /* STAT CARDS */
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .stat-card {
+    background: #fff; border-radius: 12px; padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06); text-align: center;
+  }
+  .stat-card .val { font-size: 32px; font-weight: 700; }
+  .stat-card .lbl { font-size: 12px; color: #888; margin-top: 4px; }
+  .stat-card.blue .val { color: #1a73e8; }
+  .stat-card.green .val { color: #34a853; }
+  .stat-card.orange .val { color: #fbbc04; }
+  .stat-card.red .val { color: #ea4335; }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { background: #f8f9fa; padding: 10px 14px; text-align: left; font-size: 12px;
+       color: #666; font-weight: 600; border-bottom: 1px solid #e0e0e0; }
+  td { padding: 11px 14px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+  tr:hover td { background: #fafafa; }
+  .score-bar-wrap { display: flex; align-items: center; gap: 10px; min-width: 140px; }
+  .score-bar { height: 8px; border-radius: 4px; flex: 1; background: #e0e0e0; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
+  .score-num { font-weight: 600; font-size: 13px; min-width: 32px; text-align: right; }
+
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 12px;
+    font-size: 12px; font-weight: 600;
+  }
+  .badge-excellent { background: #e6f4ea; color: #137333; }
+  .badge-good { background: #e8f0fe; color: #1a73e8; }
+  .badge-ok { background: #fef7e0; color: #b06000; }
+  .badge-bad { background: #fce8e6; color: #c5221f; }
+  .badge-pending { background: #f1f3f4; color: #888; }
+  .badge-agreed { background: #e6f4ea; color: #137333; }
+
+  /* FORM */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 13px; color: #555; margin-bottom: 6px; font-weight: 500; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 10px 14px; border: 1px solid #ddd;
+    border-radius: 8px; font-size: 14px; outline: none; transition: border 0.2s;
+    font-family: inherit;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #1a73e8; }
+  .btn-add {
+    padding: 10px 22px; background: #1a73e8; color: #fff;
+    border: none; border-radius: 8px; cursor: pointer; font-size: 14px;
+    font-weight: 600; transition: background 0.2s;
+  }
+  .btn-add:hover { background: #1558c0; }
+  .btn-outline {
+    padding: 8px 18px; background: #fff; color: #1a73e8;
+    border: 1px solid #1a73e8; border-radius: 8px; cursor: pointer;
+    font-size: 13px; font-weight: 600; transition: all 0.2s;
+  }
+  .btn-outline:hover { background: #e8f0fe; }
+  .btn-danger {
+    padding: 8px 16px; background: #fff; color: #ea4335;
+    border: 1px solid #ea4335; border-radius: 8px; cursor: pointer;
+    font-size: 13px; transition: all 0.2s;
+  }
+  .btn-danger:hover { background: #fce8e6; }
+  .btn-agree {
+    padding: 10px 24px; background: #34a853; color: #fff;
+    border: none; border-radius: 8px; cursor: pointer; font-size: 14px;
+    font-weight: 600; transition: background 0.2s;
+  }
+  .btn-agree:hover { background: #2d8e47; }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border: 2px dashed #c0d3f0; border-radius: 12px; padding: 40px;
+    text-align: center; cursor: pointer; transition: all 0.2s; background: #f8fbff;
+  }
+  .upload-zone:hover { border-color: #1a73e8; background: #e8f0fe; }
+  .upload-zone svg { margin-bottom: 12px; }
+  .upload-zone p { color: #555; font-size: 14px; }
+  .upload-zone p span { color: #1a73e8; font-weight: 600; }
+  .upload-zone small { color: #999; font-size: 12px; }
+
+  /* HISTORY */
+  .month-chip {
+    display: inline-block; padding: 6px 14px; background: #e8f0fe; color: #1a73e8;
+    border-radius: 20px; font-size: 12px; font-weight: 600; margin-right: 8px; margin-bottom: 8px;
+    cursor: pointer;
+  }
+  .month-chip.active { background: #1a73e8; color: #fff; }
+
+  /* ALERT */
+  .alert {
+    padding: 12px 18px; border-radius: 8px; font-size: 14px; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .alert-info { background: #e8f0fe; color: #1a73e8; border-left: 4px solid #1a73e8; }
+  .alert-success { background: #e6f4ea; color: #137333; border-left: 4px solid #34a853; }
+  .alert-warn { background: #fef7e0; color: #b06000; border-left: 4px solid #fbbc04; }
+
+  /* MY KPI CARD */
+  .kpi-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 0; border-bottom: 1px solid #f0f0f0;
+  }
+  .kpi-item:last-child { border-bottom: none; }
+  .kpi-item-left h4 { font-size: 14px; font-weight: 600; }
+  .kpi-item-left p { font-size: 12px; color: #888; margin-top: 2px; }
+  .kpi-score-big { font-size: 22px; font-weight: 700; color: #1a73e8; }
+
+  .my-score-card {
+    background: linear-gradient(135deg, #1a73e8, #0d47a1);
+    border-radius: 16px; padding: 28px; color: #fff; margin-bottom: 20px;
+  }
+  .my-score-card h3 { font-size: 14px; opacity: 0.8; margin-bottom: 4px; }
+  .my-score-card .big-score { font-size: 64px; font-weight: 700; line-height: 1; }
+  .my-score-card .grade { font-size: 18px; font-weight: 600; margin-top: 4px; opacity: 0.9; }
+  .my-score-card .sub { font-size: 13px; opacity: 0.7; margin-top: 8px; }
+  .score-breakdown { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; margin-top: 20px; }
+  .score-part { background: #f8f9fa; border-radius: 10px; padding: 14px; text-align: center; }
+  .score-part .p-val { font-size: 20px; font-weight: 700; color: #1a73e8; }
+  .score-part .p-lbl { font-size: 11px; color: #888; margin-top: 2px; }
+  .score-part .p-max { font-size: 11px; color: #bbb; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    z-index: 200; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 16px; padding: 32px; width: 480px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+  }
+  .modal h3 { font-size: 18px; margin-bottom: 20px; }
+  .modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px; }
+
+  input[type="file"] { display: none; }
+
+  @media (max-width: 768px) {
+    .stat-row { grid-template-columns: 1fr 1fr; }
+    .score-breakdown { grid-template-columns: 1fr 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .page { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <h1>📊 KPI Бухгалтеры</h1>
+    <p>Система оценки KPI отдела бухгалтерии</p>
+    <label>Войти как:</label>
+    <select id="login-role">
+      <option value="manager">Руководитель</option>
+      <option value="accountant">Бухгалтер</option>
+    </select>
+    <div id="accountant-select" style="display:none">
+      <label>Выберите сотрудника:</label>
+      <select id="login-user">
+        <option>Иванова А.С.</option>
+        <option>Петрова М.В.</option>
+        <option>Сидорова Е.Н.</option>
+        <option>Козлова Т.Р.</option>
+        <option>Николаева О.П.</option>
+        <option>Морозова Д.К.</option>
+        <option>Соколова И.Ю.</option>
+        <option>Лебедева Н.А.</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Войти</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1>📊 KPI Бухгалтеры</h1>
+      <span class="badge-role" id="role-badge"></span>
+    </div>
+    <div class="topbar-right">
+      <span id="user-name-display"></span>
+      <span style="color:#bbb">|</span>
+      <span style="color:#888; font-size:13px" id="current-month-display"></span>
+      <button class="btn-logout" onclick="doLogout()">Выйти</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs" id="nav-tabs"></div>
+
+  <!-- MANAGER PAGES -->
+  <div class="page" id="page-dashboard">
+    <div class="stat-row" id="stat-row"></div>
+    <div class="card">
+      <h2>Все бухгалтеры — <span id="dash-month"></span></h2>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Бухгалтер</th>
+            <th>Документы (факт/план)</th>
+            <th>Контрагенты (факт/план)</th>
+            <th>Подписанные акты (факт/план)</th>
+            <th>% Сроков</th>
+            <th>Доп. баллы</th>
+            <th>Итого</th>
+            <th>Оценка</th>
+            <th>Согласование</th>
+          </tr>
+        </thead>
+        <tbody id="dashboard-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="page" id="page-kpi-plan">
+    <div class="card">
+      <h2>KPI план на месяц</h2>
+      <div class="alert alert-info">Плановые значения применяются ко всем 8 бухгалтерам одинаково.</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Плановое кол-во документов</label>
+          <input type="number" id="plan-docs" value="150" min="1">
+        </div>
+        <div class="form-group">
+          <label>Макс. балл за документы</label>
+          <input type="number" id="plan-docs-score" value="25" min="1" max="100">
+        </div>
+        <div class="form-group">
+          <label>Плановое кол-во уникальных контрагентов</label>
+          <input type="number" id="plan-acts" value="20" min="1">
+        </div>
+        <div class="form-group">
+          <label>Макс. балл за контрагентов</label>
+          <input type="number" id="plan-acts-score" value="20" min="1" max="100">
+        </div>
+        <div class="form-group">
+          <label>Плановое кол-во подписанных актов</label>
+          <input type="number" id="plan-signed-acts" value="10" min="1">
+        </div>
+        <div class="form-group">
+          <label>Макс. балл за подписанные акты</label>
+          <input type="number" id="plan-signed-acts-score" value="20" min="1" max="100">
+        </div>
+        <div class="form-group">
+          <label>Макс. балл за соблюдение сроков</label>
+          <input type="number" id="plan-deadlines-score" value="25" min="1" max="100">
+        </div>
+        <div class="form-group">
+          <label>Макс. доп. баллов</label>
+          <input type="number" id="plan-bonus-score" value="10" min="1" max="100">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Дополнительные задачи / комментарий</label>
+        <textarea id="plan-comment" rows="3" placeholder="Введите дополнительные задачи или пояснения..."></textarea>
+      </div>
+      <button class="btn-add" onclick="savePlan()">Сохранить план</button>
+    </div>
+
+    <div class="card">
+      <h2>Ручной ввод: % сроков и доп. баллы</h2>
+      <table>
+        <thead>
+          <tr><th>Бухгалтер</th><th>% соблюдения сроков</th><th>Доп. баллы</th><th>Комментарий</th></tr>
+        </thead>
+        <tbody id="manual-input-tbody"></tbody>
+      </table>
+      <br>
+      <button class="btn-add" onclick="saveManual()">Сохранить</button>
+    </div>
+  </div>
+
+  <div class="page" id="page-upload-manager">
+    <div class="card">
+      <h2>Выгрузка из 1С</h2>
+      <div class="alert alert-info">Один общий файл по всему отделу. Формат: Excel (.xlsx). Столбец «Автор» должен содержать точное ФИО бухгалтера.</div>
+      <div class="upload-zone" onclick="document.getElementById('file-input-manager').click()">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="1.5">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <p><span>Нажмите для загрузки</span> или перетащите файл</p>
+        <small>Excel (.xlsx) — журнал документов из 1С Бухгалтерия</small>
+      </div>
+      <input type="file" id="file-input-manager" accept=".xlsx,.xls,.csv" onchange="handleUpload(this)">
+      <div id="upload-result" style="margin-top:16px"></div>
+    </div>
+
+    <div class="card" id="parsed-data-card" style="display:none">
+      <h2>Данные из выгрузки</h2>
+      <table>
+        <thead><tr><th>Бухгалтер</th><th>Документов</th><th>Контрагентов</th><th>Подписанных актов</th><th>Оригиналов</th></tr></thead>
+        <tbody id="parsed-data-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="page" id="page-history">
+    <div class="card">
+      <h2>История оценок</h2>
+      <div id="history-months"></div>
+      <br>
+      <table>
+        <thead>
+          <tr><th>Бухгалтер</th><th id="hist-col-1"></th><th id="hist-col-2"></th><th id="hist-col-3"></th></tr>
+        </thead>
+        <tbody id="history-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ACCOUNTANT PAGES -->
+  <div class="page" id="page-my-kpi">
+    <div class="my-score-card" id="my-score-card">
+      <h3>Мой итоговый балл — <span id="my-month"></span></h3>
+      <div class="big-score" id="my-big-score">—</div>
+      <div class="grade" id="my-grade"></div>
+      <div class="sub" id="my-sub"></div>
+    </div>
+    <div class="score-breakdown" id="score-breakdown"></div>
+    <br>
+    <div class="card">
+      <h2>KPI на месяц</h2>
+      <div id="kpi-list"></div>
+      <div style="margin-top:16px" id="agreement-section"></div>
+    </div>
+    <div class="card">
+      <h2>Рекомендации</h2>
+      <div id="recommendations"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-upload-acc">
+    <div class="card">
+      <h2>Загрузить выгрузку из 1С</h2>
+      <div class="alert alert-warn">Выгружайте <b>общий журнал документов</b> по всему отделу за текущий месяц.</div>
+      <p style="font-size:14px; color:#555; margin-bottom:20px">
+        Как выгрузить из 1С:<br>
+        1. Откройте 1С Бухгалтерия<br>
+        2. Журнал документов → выбрать период (текущий месяц)<br>
+        3. Меню «Файл» → «Сохранить как» → Excel (.xlsx)<br>
+        4. Загрузите файл ниже
+      </p>
+      <div class="upload-zone" onclick="document.getElementById('file-input-acc').click()">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="1.5">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <p><span>Нажмите для загрузки</span> файла Excel</p>
+        <small>Excel (.xlsx) — журнал документов за месяц</small>
+      </div>
+      <input type="file" id="file-input-acc" accept=".xlsx,.xls,.csv" onchange="handleUpload(this)">
+      <div id="upload-result-acc" style="margin-top:16px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Ввод % сроков -->
+<div class="modal-overlay" id="modal-deadlines">
+  <div class="modal">
+    <h3>Ввод % соблюдения сроков и доп. баллов</h3>
+    <div class="form-group">
+      <label>Бухгалтер</label>
+      <input type="text" id="modal-name" readonly style="background:#f5f5f5">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>% соблюдения сроков (0–100)</label>
+        <input type="number" id="modal-deadlines" min="0" max="100" placeholder="например: 90">
+      </div>
+      <div class="form-group">
+        <label>Доп. баллы (0–20)</label>
+        <input type="number" id="modal-bonus" min="0" max="20" placeholder="например: 5">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Комментарий</label>
+      <input type="text" id="modal-comment" placeholder="Необязательно">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModal()">Отмена</button>
+      <button class="btn-add" onclick="saveModalData()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const ACCOUNTANTS = [
+  'Иванова А.С.', 'Петрова М.В.', 'Сидорова Е.Н.', 'Козлова Т.Р.',
+  'Николаева О.П.', 'Морозова Д.К.', 'Соколова И.Ю.', 'Лебедева Н.А.'
+];
+const MONTHS = ['Январь 2026','Февраль 2026','Март 2026','Апрель 2026','Май 2026','Июнь 2026'];
+
+// Seed random-ish data
+function seed(name, month) {
+  let h = 0;
+  for (let c of name+month) h = (h*31 + c.charCodeAt(0)) & 0xffff;
+  return h;
+}
+function rand(name, month, min, max) {
+  let s = seed(name, month);
+  return min + (s % (max - min + 1));
+}
+
+let plan = { docs: 150, docsScore: 25, acts: 20, actsScore: 20, signedActs: 10, signedActsScore: 20, deadlinesScore: 25, bonusScore: 10, comment: '' };
+
+function getAccountData(name, month) {
+  let s = seed(name, month);
+  let docs = rand(name, month+'d', 90, 200);
+  let acts = rand(name, month+'a', 8, 30);
+  // подписанные акты = подмножество актов сверки (Вид = "Акт сверки*" + Состояние = "Оригинал получен")
+  let signedActs = rand(name, month+'sa', 3, Math.min(acts, 18));
+  let originals = rand(name, month+'o', 50, 180);
+  let deadlines = rand(name, month+'dl', 60, 100);
+  let bonus = rand(name, month+'b', 0, 18);
+  return { docs, acts, signedActs, originals, deadlines, bonus };
+}
+
+function calcScore(d) {
+  let sDocs = Math.min(plan.docsScore, Math.round(d.docs / plan.docs * plan.docsScore * 10) / 10);
+  let sActs = Math.min(plan.actsScore, Math.round(d.acts / plan.acts * plan.actsScore * 10) / 10);
+  let sSignedActs = Math.min(plan.signedActsScore, Math.round(d.signedActs / plan.signedActs * plan.signedActsScore * 10) / 10);
+  let sDead = Math.min(plan.deadlinesScore, Math.round(d.deadlines * plan.deadlinesScore / 100 * 10) / 10);
+  let sBonus = Math.min(plan.bonusScore, d.bonus);
+  let total = Math.round((sDocs + sActs + sSignedActs + sDead + sBonus) * 10) / 10;
+  return { sDocs, sActs, sSignedActs, sDead, sBonus, total };
+}
+
+function getGrade(total) {
+  if (total >= 90) return { text: 'Отлично', cls: 'badge-excellent' };
+  if (total >= 75) return { text: 'Хорошо', cls: 'badge-good' };
+  if (total >= 60) return { text: 'Удовлетворительно', cls: 'badge-ok' };
+  return { text: 'Неудовлетворительно', cls: 'badge-bad' };
+}
+
+function getBarColor(total) {
+  if (total >= 90) return '#34a853';
+  if (total >= 75) return '#1a73e8';
+  if (total >= 60) return '#fbbc04';
+  return '#ea4335';
+}
+
+// Agreement state
+let agreements = {};
+// Manual overrides
+let manualData = {};
+// Current session
+let currentRole = '', currentUser = '', currentMonth = MONTHS[MONTHS.length - 1];
+
+// ===== LOGIN =====
+document.getElementById('login-role').addEventListener('change', function() {
+  document.getElementById('accountant-select').style.display =
+    this.value === 'accountant' ? 'block' : 'none';
+});
+
+function doLogin() {
+  currentRole = document.getElementById('login-role').value;
+  currentUser = currentRole === 'manager' ? 'Руководитель' : document.getElementById('login-user').value;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('role-badge').textContent = currentRole === 'manager' ? 'Руководитель' : 'Бухгалтер';
+  document.getElementById('user-name-display').textContent = currentUser;
+  document.getElementById('current-month-display').textContent = currentMonth;
+  setupNav();
+  showPage(currentRole === 'manager' ? 'page-dashboard' : 'page-my-kpi');
+}
+
+function doLogout() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+// ===== NAV =====
+const managerTabs = [
+  { id: 'page-dashboard', label: 'Дашборд' },
+  { id: 'page-kpi-plan', label: 'KPI план' },
+  { id: 'page-upload-manager', label: 'Выгрузка из 1С' },
+  { id: 'page-history', label: 'История оценок' },
+];
+const accountantTabs = [
+  { id: 'page-my-kpi', label: 'Мои KPI' },
+  { id: 'page-upload-acc', label: 'Загрузить из 1С' },
+];
+
+function setupNav() {
+  const tabs = currentRole === 'manager' ? managerTabs : accountantTabs;
+  const nav = document.getElementById('nav-tabs');
+  nav.innerHTML = tabs.map(t =>
+    `<button class="nav-tab" onclick="showPage('${t.id}')" id="tab-${t.id}">${t.label}</button>`
+  ).join('');
+}
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const tabEl = document.getElementById('tab-' + id);
+  if (tabEl) tabEl.classList.add('active');
+  renderPage(id);
+}
+
+// ===== RENDER =====
+function renderPage(id) {
+  if (id === 'page-dashboard') renderDashboard();
+  if (id === 'page-kpi-plan') renderKpiPlan();
+  if (id === 'page-history') renderHistory();
+  if (id === 'page-my-kpi') renderMyKpi();
+}
+
+function renderDashboard() {
+  document.getElementById('dash-month').textContent = currentMonth;
+
+  let scores = ACCOUNTANTS.map(name => {
+    let d = getAccountData(name, currentMonth);
+    if (manualData[name]) {
+      d.deadlines = manualData[name].deadlines ?? d.deadlines;
+      d.bonus = manualData[name].bonus ?? d.bonus;
+    }
+    return { name, d, sc: calcScore(d) };
+  });
+
+  let excellent = scores.filter(s => s.sc.total >= 90).length;
+  let good = scores.filter(s => s.sc.total >= 75 && s.sc.total < 90).length;
+  let ok = scores.filter(s => s.sc.total >= 60 && s.sc.total < 75).length;
+  let bad = scores.filter(s => s.sc.total < 60).length;
+  let avg = Math.round(scores.reduce((a, s) => a + s.sc.total, 0) / scores.length * 10) / 10;
+
+  document.getElementById('stat-row').innerHTML = `
+    <div class="stat-card blue"><div class="val">${avg}</div><div class="lbl">Средний балл</div></div>
+    <div class="stat-card green"><div class="val">${excellent}</div><div class="lbl">Отлично (90–100)</div></div>
+    <div class="stat-card blue"><div class="val">${good}</div><div class="lbl">Хорошо (75–89)</div></div>
+    <div class="stat-card orange"><div class="val">${ok + bad}</div><div class="lbl">Ниже нормы (&lt;75)</div></div>
+  `;
+
+  document.getElementById('dashboard-tbody').innerHTML = scores.map((s, i) => {
+    let g = getGrade(s.sc.total);
+    let agreed = agreements[s.name];
+    let pct = Math.round(s.sc.total);
+    return `<tr>
+      <td style="color:#999">${i+1}</td>
+      <td><b>${s.name}</b></td>
+      <td>${s.d.docs} / ${plan.docs}</td>
+      <td>${s.d.acts} / ${plan.acts}</td>
+      <td>${s.d.signedActs} / ${plan.signedActs}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="flex:1;height:6px;background:#e0e0e0;border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:${s.d.deadlines}%;background:#1a73e8;border-radius:3px"></div>
+          </div>
+          <span style="font-size:13px">${s.d.deadlines}%</span>
+        </div>
+      </td>
+      <td>${s.d.bonus}</td>
+      <td>
+        <div class="score-bar-wrap">
+          <div class="score-bar"><div class="score-bar-fill" style="width:${pct}%;background:${getBarColor(s.sc.total)}"></div></div>
+          <span class="score-num" style="color:${getBarColor(s.sc.total)}">${s.sc.total}</span>
+        </div>
+      </td>
+      <td><span class="badge ${g.cls}">${g.text}</span></td>
+      <td>${agreed ? `<span class="badge badge-agreed">✓ Согласен</span><br><small style="color:#888;font-size:11px">${agreed}</small>` : '<span class="badge badge-pending">Ожидается</span>'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderKpiPlan() {
+  document.getElementById('plan-docs').value = plan.docs;
+  document.getElementById('plan-docs-score').value = plan.docsScore;
+  document.getElementById('plan-acts').value = plan.acts;
+  document.getElementById('plan-acts-score').value = plan.actsScore;
+  document.getElementById('plan-deadlines-score').value = plan.deadlinesScore;
+  document.getElementById('plan-bonus-score').value = plan.bonusScore;
+  document.getElementById('plan-comment').value = plan.comment;
+
+  document.getElementById('manual-input-tbody').innerHTML = ACCOUNTANTS.map(name => {
+    let m = manualData[name] || {};
+    return `<tr>
+      <td><b>${name}</b></td>
+      <td><input type="number" min="0" max="100" value="${m.deadlines ?? ''}" placeholder="0–100"
+          onchange="setManual('${name}','deadlines',this.value)" style="width:90px;padding:6px 10px;border:1px solid #ddd;border-radius:6px"></td>
+      <td><input type="number" min="0" max="20" value="${m.bonus ?? ''}" placeholder="0–20"
+          onchange="setManual('${name}','bonus',this.value)" style="width:80px;padding:6px 10px;border:1px solid #ddd;border-radius:6px"></td>
+      <td><input type="text" value="${m.comment ?? ''}" placeholder="необязательно"
+          onchange="setManual('${name}','comment',this.value)" style="width:200px;padding:6px 10px;border:1px solid #ddd;border-radius:6px"></td>
+    </tr>`;
+  }).join('');
+}
+
+let selectedHistoryMonth = MONTHS[MONTHS.length - 1];
+function renderHistory() {
+  document.getElementById('history-months').innerHTML = MONTHS.map(m =>
+    `<span class="month-chip ${m===selectedHistoryMonth?'active':''}" onclick="selectHistoryMonth('${m}')">${m}</span>`
+  ).join('');
+
+  let prevMonths = MONTHS.slice(-3);
+  ['hist-col-1','hist-col-2','hist-col-3'].forEach((id,i) => {
+    document.getElementById(id).textContent = prevMonths[i] || '';
+  });
+
+  document.getElementById('history-tbody').innerHTML = ACCOUNTANTS.map(name => {
+    let cols = prevMonths.map(m => {
+      let d = getAccountData(name, m);
+      let sc = calcScore(d);
+      let g = getGrade(sc.total);
+      return `<td><b style="color:${getBarColor(sc.total)}">${sc.total}</b> <span class="badge ${g.cls}" style="font-size:11px">${g.text}</span></td>`;
+    });
+    return `<tr><td><b>${name}</b></td>${cols.join('')}</tr>`;
+  }).join('');
+}
+
+function selectHistoryMonth(m) {
+  selectedHistoryMonth = m;
+  renderHistory();
+}
+
+function renderMyKpi() {
+  let name = currentUser;
+  document.getElementById('my-month').textContent = currentMonth;
+
+  let d = getAccountData(name, currentMonth);
+  if (manualData[name]) {
+    d.deadlines = manualData[name].deadlines ?? d.deadlines;
+    d.bonus = manualData[name].bonus ?? d.bonus;
+  }
+  let sc = calcScore(d);
+  let g = getGrade(sc.total);
+
+  document.getElementById('my-big-score').textContent = sc.total;
+  document.getElementById('my-grade').textContent = g.text;
+  document.getElementById('my-sub').textContent = `из 100 возможных баллов · ${currentMonth}`;
+
+  document.getElementById('score-breakdown').innerHTML = [
+    { val: sc.sDocs, max: plan.docsScore, lbl: 'Документы' },
+    { val: sc.sActs, max: plan.actsScore, lbl: 'Контрагенты' },
+    { val: sc.sSignedActs, max: plan.signedActsScore, lbl: 'Подп. акты' },
+    { val: sc.sDead, max: plan.deadlinesScore, lbl: 'Сроки' },
+    { val: sc.sBonus, max: plan.bonusScore, lbl: 'Доп. баллы' },
+  ].map(p => `
+    <div class="score-part">
+      <div class="p-val">${p.val}</div>
+      <div class="p-max">из ${p.max}</div>
+      <div class="p-lbl">${p.lbl}</div>
+    </div>
+  `).join('');
+
+  let kpiItems = [
+    { name: 'Кол-во проведённых документов', fact: d.docs, plan_v: plan.docs, max: plan.docsScore, score: sc.sDocs },
+    { name: 'Уникальные контрагенты по первичным документам', fact: d.acts, plan_v: plan.acts, max: plan.actsScore, score: sc.sActs },
+    { name: 'Подписанные акты сверки (Акт сверки* + Оригинал получен)', fact: d.signedActs, plan_v: plan.signedActs, max: plan.signedActsScore, score: sc.sSignedActs },
+    { name: 'Соблюдение сроков сдачи отчётов', fact: d.deadlines + '%', plan_v: '100%', max: plan.deadlinesScore, score: sc.sDead },
+    { name: 'Дополнительные баллы', fact: d.bonus, plan_v: plan.bonusScore, max: plan.bonusScore, score: sc.sBonus },
+  ];
+
+  document.getElementById('kpi-list').innerHTML = kpiItems.map(k => `
+    <div class="kpi-item">
+      <div class="kpi-item-left">
+        <h4>${k.name}</h4>
+        <p>Факт: <b>${k.fact}</b> · План: ${k.plan_v} · Макс. балл: ${k.max}</p>
+      </div>
+      <div class="kpi-score-big">${k.score}</div>
+    </div>
+  `).join('');
+
+  let agreed = agreements[name];
+  let agreementSection = document.getElementById('agreement-section');
+  if (agreed) {
+    agreementSection.innerHTML = `<div class="alert alert-success">✓ Вы подтвердили согласие с KPI: <b>${agreed}</b></div>`;
+  } else {
+    agreementSection.innerHTML = `
+      <div class="alert alert-warn">Подтвердите своё согласие с KPI на ${currentMonth}</div>
+      <button class="btn-agree" onclick="agreeKpi()">✓ Согласен с KPI</button>
+    `;
+  }
+
+  if (plan.comment) {
+    document.getElementById('kpi-list').innerHTML += `
+      <div style="margin-top:12px;padding:12px;background:#f8f9fa;border-radius:8px;font-size:13px;color:#555">
+        <b>Дополнительные задачи:</b> ${plan.comment}
+      </div>`;
+  }
+
+  // Рекомендации
+  let tips = [];
+  let docPct = d.docs / plan.docs;
+  let actsPct = d.acts / plan.acts;
+  let signedPct = d.signedActs / plan.signedActs;
+
+  if (docPct < 0.7) {
+    tips.push({ icon: '⚠️', color: '#ea4335', title: 'Низкое кол-во документов', text: `Проведено ${d.docs} из ${plan.docs} (${Math.round(docPct*100)}%). Обратите внимание на незакрытые операции и своевременное проведение поступлений и реализаций.` });
+  } else if (docPct < 1) {
+    tips.push({ icon: '📋', color: '#fbbc04', title: 'Документы — почти план', text: `${d.docs} из ${plan.docs}. До плана осталось ${plan.docs - d.docs} документов — постарайтесь закрыть до конца месяца.` });
+  } else {
+    tips.push({ icon: '✅', color: '#34a853', title: 'План по документам выполнен', text: `Отличный результат: ${d.docs} документов при плане ${plan.docs}.` });
+  }
+
+  if (actsPct < 0.7) {
+    tips.push({ icon: '⚠️', color: '#ea4335', title: 'Мало уникальных контрагентов', text: `Охвачено ${d.acts} контрагентов из ${plan.acts} плановых (${Math.round(actsPct*100)}%). Проверьте, все ли контрагенты отражены в первичных документах.` });
+  } else if (actsPct < 1) {
+    tips.push({ icon: '🤝', color: '#fbbc04', title: 'Контрагенты — почти план', text: `${d.acts} из ${plan.acts}. Убедитесь, что документы по всем активным контрагентам проведены.` });
+  } else {
+    tips.push({ icon: '✅', color: '#34a853', title: 'План по контрагентам выполнен', text: `Охвачено ${d.acts} уникальных контрагентов.` });
+  }
+
+  if (signedPct < 0.6) {
+    tips.push({ icon: '📌', color: '#ea4335', title: 'Мало подписанных актов', text: `Подписано ${d.signedActs} из ${plan.signedActs} актов сверки (${Math.round(signedPct*100)}%). Свяжитесь с контрагентами для получения оригиналов и обновите статус в 1С.` });
+  } else if (signedPct < 1) {
+    tips.push({ icon: '📄', color: '#fbbc04', title: 'Акты — часть не подписана', text: `${d.signedActs} из ${plan.signedActs}. Отправьте напоминания контрагентам по неподписанным актам.` });
+  } else {
+    tips.push({ icon: '✅', color: '#34a853', title: 'Все плановые акты подписаны', text: `${d.signedActs} актов получены с оригиналами.` });
+  }
+
+  if (d.deadlines < 80) {
+    tips.push({ icon: '🕐', color: '#ea4335', title: 'Нарушение сроков сдачи', text: `${d.deadlines}% отчётов сдано в срок. Рекомендуется заранее планировать сдачу отчётности и ставить напоминания за 2–3 дня до дедлайна.` });
+  } else if (d.deadlines < 95) {
+    tips.push({ icon: '⏱️', color: '#fbbc04', title: 'Сроки: есть нарушения', text: `${d.deadlines}% в срок. Небольшие задержки — проверьте, нет ли системных причин (загрузка в конце месяца, ожидание данных от других отделов).` });
+  } else {
+    tips.push({ icon: '✅', color: '#34a853', title: 'Сроки соблюдаются', text: `${d.deadlines}% отчётов сдано вовремя — отличная дисциплина.` });
+  }
+
+  if (sc.total >= 90) {
+    tips.push({ icon: '🏆', color: '#1a73e8', title: 'Итог: отличный результат', text: `Ваш балл ${sc.total}/100. Продолжайте в том же духе — вы в числе лучших сотрудников отдела.` });
+  } else if (sc.total >= 75) {
+    tips.push({ icon: '💪', color: '#1a73e8', title: 'Итог: хороший результат', text: `Ваш балл ${sc.total}/100. До «Отлично» не хватает ${90 - sc.total} баллов — сфокусируйтесь на показателях с наименьшим выполнением.` });
+  } else if (sc.total >= 60) {
+    tips.push({ icon: '📈', color: '#fbbc04', title: 'Итог: есть над чем работать', text: `Ваш балл ${sc.total}/100. Постарайтесь закрыть незавершённые документы и получить оригиналы актов до конца месяца.` });
+  } else {
+    tips.push({ icon: '🚨', color: '#ea4335', title: 'Итог: требует внимания', text: `Ваш балл ${sc.total}/100. Обсудите с руководителем приоритеты и план по улучшению показателей на следующий месяц.` });
+  }
+
+  document.getElementById('recommendations').innerHTML = tips.map(t => `
+    <div style="display:flex;gap:14px;padding:14px 0;border-bottom:1px solid #f0f0f0;align-items:flex-start">
+      <div style="font-size:22px;line-height:1;padding-top:2px">${t.icon}</div>
+      <div>
+        <div style="font-size:14px;font-weight:600;color:${t.color};margin-bottom:3px">${t.title}</div>
+        <div style="font-size:13px;color:#555;line-height:1.5">${t.text}</div>
+      </div>
+    </div>
+  `).join('').replace(/border-bottom[^"]+"\s*(?=.*last)/, '');
+}
+
+// ===== ACTIONS =====
+function savePlan() {
+  plan.docs = parseInt(document.getElementById('plan-docs').value) || 150;
+  plan.docsScore = parseInt(document.getElementById('plan-docs-score').value) || 30;
+  plan.acts = parseInt(document.getElementById('plan-acts').value) || 20;
+  plan.actsScore = parseInt(document.getElementById('plan-acts-score').value) || 20;
+  plan.signedActs = parseInt(document.getElementById('plan-signed-acts').value) || 10;
+  plan.signedActsScore = parseInt(document.getElementById('plan-signed-acts-score').value) || 20;
+  plan.deadlinesScore = parseInt(document.getElementById('plan-deadlines-score').value) || 30;
+  plan.bonusScore = parseInt(document.getElementById('plan-bonus-score').value) || 20;
+  plan.comment = document.getElementById('plan-comment').value;
+  showToast('План KPI сохранён');
+}
+
+function setManual(name, field, val) {
+  if (!manualData[name]) manualData[name] = {};
+  manualData[name][field] = field === 'comment' ? val : (parseFloat(val) || 0);
+}
+
+function saveManual() {
+  showToast('Данные сохранены');
+  renderDashboard();
+}
+
+function agreeKpi() {
+  let now = new Date();
+  let dateStr = now.toLocaleDateString('ru-RU', { day:'2-digit', month:'2-digit', year:'numeric' });
+  agreements[currentUser] = `${currentUser} — ${dateStr}`;
+  renderMyKpi();
+  showToast('Согласие зафиксировано');
+}
+
+let modalTarget = null;
+function openModal(name) {
+  modalTarget = name;
+  document.getElementById('modal-name').value = name;
+  let m = manualData[name] || {};
+  document.getElementById('modal-deadlines').value = m.deadlines ?? '';
+  document.getElementById('modal-bonus').value = m.bonus ?? '';
+  document.getElementById('modal-comment').value = m.comment ?? '';
+  document.getElementById('modal-deadlines').style.display = 'flex';
+  document.getElementById('modal-deadlines').closest('.modal-overlay').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modal-deadlines').closest('.modal-overlay').classList.remove('open');
+}
+function saveModalData() {
+  if (!modalTarget) return;
+  if (!manualData[modalTarget]) manualData[modalTarget] = {};
+  manualData[modalTarget].deadlines = parseFloat(document.getElementById('modal-deadlines').value) || 0;
+  manualData[modalTarget].bonus = parseFloat(document.getElementById('modal-bonus').value) || 0;
+  manualData[modalTarget].comment = document.getElementById('modal-comment').value;
+  closeModal();
+  renderDashboard();
+  showToast('Данные сохранены');
+}
+
+function handleUpload(input) {
+  if (!input.files[0]) return;
+  let fname = input.files[0].name;
+  let resultId = input.id === 'file-input-manager' ? 'upload-result' : 'upload-result-acc';
+  let result = document.getElementById(resultId);
+  result.innerHTML = `<div class="alert alert-success">✓ Файл <b>${fname}</b> загружен. Данные обработаны (демо-режим).</div>`;
+
+  if (input.id === 'file-input-manager') {
+    document.getElementById('parsed-data-card').style.display = 'block';
+    document.getElementById('parsed-data-tbody').innerHTML = ACCOUNTANTS.map(name => {
+      let d = getAccountData(name, currentMonth);
+      return `<tr><td>${name}</td><td>${d.docs}</td><td>${d.acts}</td><td>${d.signedActs}</td><td>${d.originals}</td></tr>`;
+    }).join('');
+  }
+}
+
+function showToast(msg) {
+  let t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:28px;right:28px;background:#333;color:#fff;padding:12px 22px;border-radius:10px;font-size:14px;z-index:999;box-shadow:0 4px 16px rgba(0,0,0,0.2)';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+</script>
+</body>
+</html>
